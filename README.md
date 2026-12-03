@@ -148,6 +148,54 @@ python manage.py runserver
 
 Backend: http://127.0.0.1:8000
 
+### 4. Frontend environment
+
+Create `frontend/.env.local` from `frontend/.env.example`:
+
+```text
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+NEXT_PUBLIC_MEDIA_BASE_URL=http://127.0.0.1:8000
+```
+
+Restart the Next.js development server after changing environment variables.
+
+The Digital Board routes are:
+
+- `/board` - published notice board
+- `/login` - Administrator and Faculty login
+- `/dashboard` - role-aware notice management
+- `/display` - full-screen digital display
+
+Verify the frontend:
+
+```powershell
+cd frontend
+npm run dev
+npm run lint
+npm run build
+```
+
+### Demo accounts
+
+The local SQLite database can be seeded with:
+
+```powershell
+cd backend
+.\venv\Scripts\Activate.ps1
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+Demo credentials:
+
+- Super Admin: `superadmin` / `superadmin123`
+- Administrator: `admin` / `admin123`
+- Faculty: `faculty` / `faculty123`
+- Student: `student` / `student123`
+
+Change or remove demo credentials before deployment.
+
 
 
 \## License
