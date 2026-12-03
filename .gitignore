@@ -3,6 +3,11 @@
 .env
 .env.*
 !.env.example
+*.pem
+secrets.json
+secrets.*.json
+local_settings.py
+local_settings.py.*
 
 # Python
 __pycache__/
@@ -10,6 +15,9 @@ __pycache__/
 *.pyo
 *.pyd
 *.sqlite3
+db.sqlite3
+db.sqlite3-*
+*.sqlite3-*
 venv/
 .venv/
 env/
