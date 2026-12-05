@@ -22,7 +22,7 @@ export default function BoardPage() {
     } catch (err) {
       setError(
         err.response?.data?.detail ||
-          "Unable to reach the Django backend. Start it and verify NEXT_PUBLIC_API_BASE_URL.",
+          "Unable to reach the Django backend. Start it and verify NEXT_PUBLIC_API_URL.",
       );
     } finally {
       setLoading(false);
@@ -38,7 +38,7 @@ export default function BoardPage() {
       .catch((err) => {
         setError(
           err.response?.data?.detail ||
-            "Unable to reach the Django backend. Start it and verify NEXT_PUBLIC_API_BASE_URL.",
+            "Unable to reach the Django backend. Start it and verify NEXT_PUBLIC_API_URL.",
         );
       })
       .finally(() => setLoading(false));
