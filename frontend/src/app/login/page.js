@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Megaphone } from "lucide-react";
-import { login } from "@/lib/api";
+import { useEffect } from "react";
+import { getSavedUser, getSupabaseSession, login } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,9 +14,29 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    getSupabaseSession().then((session) => {
+      if (!active || !session) return;
+      const savedUser = getSavedUser();
+      router.replace(savedUser?.role === "Student" ? "/board" : "/dashboard");
+    });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    if (!identifier.trim()) {
+      setError("Enter your email address.");
+      return;
+    }
+    if (!password) {
+      setError("Enter your password.");
+      return;
+    }
     setSubmitting(true);
     try {
       const session = await login(identifier, password);
@@ -23,10 +44,15 @@ export default function LoginPage() {
       router.replace(role === "Student" ? "/board" : "/dashboard");
     } catch (err) {
       const data = err.response?.data;
-      setError(
+      const message =
         data?.detail ||
-          data?.non_field_errors?.[0] ||
-          "Login failed. Verify your username and password.",
+        data?.non_field_errors?.[0] ||
+        err.message ||
+        "Login failed. Verify your email and password.";
+      setError(
+        message === "Invalid login credentials"
+          ? "The email or password is incorrect."
+          : message,
       );
     } finally {
       setSubmitting(false);
@@ -69,12 +95,13 @@ export default function LoginPage() {
           ) : null}
 
           <label className="mt-7 block text-sm font-bold text-slate-700">
-            Username or email
+            Email address
             <input
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
               className="mt-2 h-12 w-full rounded-xl border border-slate-300 px-4 text-slate-900 focus:border-blue-600 focus:outline-none"
-              autoComplete="username"
+              type="email"
+              autoComplete="email"
               required
             />
           </label>
