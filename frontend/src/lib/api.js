@@ -4,10 +4,41 @@ import axios from "axios";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_API_URL?.trim();
 
-export const MEDIA_BASE_URL =
-  process.env.NEXT_PUBLIC_MEDIA_BASE_URL || API_BASE_URL;
+if (!API_BASE_URL) {
+  throw new Error("NEXT_PUBLIC_API_URL must be configured before starting the frontend.");
+}
+
+export const MEDIA_BASE_URL = (
+  process.env.NEXT_PUBLIC_MEDIA_BASE_URL || API_BASE_URL
+).replace(/\/$/, "");
+
+function isLoopbackUrl(value) {
+  try {
+    const hostname = new URL(value).hostname.toLowerCase();
+    return (
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname.startsWith("127.") ||
+      hostname === "[::1]" ||
+      hostname === "::1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (process.env.NODE_ENV === "production") {
+  if (isLoopbackUrl(API_BASE_URL)) {
+    throw new Error("NEXT_PUBLIC_API_URL must not use localhost in production.");
+  }
+  if (isLoopbackUrl(MEDIA_BASE_URL)) {
+    throw new Error(
+      "NEXT_PUBLIC_MEDIA_BASE_URL must not use localhost in production.",
+    );
+  }
+}
 
 const api = axios.create({
   baseURL: `${API_BASE_URL.replace(/\/$/, "")}/api`,
@@ -187,7 +218,7 @@ export async function getCurrentUser() {
 export function mediaUrl(path) {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
-  return `${MEDIA_BASE_URL.replace(/\/$/, "")}/${String(path).replace(/^\//, "")}`;
+  return `${MEDIA_BASE_URL}/${String(path).replace(/^\//, "")}`;
 }
 
 export default api;
