@@ -1,12 +1,19 @@
 from config.supabase_client import supabase
 
-try:
-    response = supabase.table("connection_test").insert({
-        "message": "Hello from Django Backend!"
-    }).execute()
 
-    print("Supabase connection successful!")
-    print("Inserted data:", response.data)
+def test_supabase_connection():
+    if supabase is None:
+        print("Supabase is not configured.")
+        return False
 
-except Exception as e:
-    print("Connection failed:", e)
+    try:
+        supabase.auth.get_session()
+        print("Supabase client connection initialized successfully.")
+        return True
+    except Exception as error:
+        print("Supabase connection failed:", error)
+        return False
+
+
+if __name__ == "__main__":
+    test_supabase_connection()

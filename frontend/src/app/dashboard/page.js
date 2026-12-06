@@ -12,13 +12,14 @@ import {
   Upload,
 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
-import api, { getAccessToken, getSavedUser } from "@/lib/api";
+import api, { getAccessToken, getCurrentUser } from "@/lib/api";
 
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [authChecking, setAuthChecking] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
@@ -31,23 +32,55 @@ export default function DashboardPage() {
   const [attachment, setAttachment] = useState(null);
 
   useEffect(() => {
+    let active = true;
+    let redirecting = false;
+
     if (!getAccessToken()) {
+      redirecting = true;
       router.replace("/login");
       return;
     }
-    const savedUser = getSavedUser();
-    if (savedUser) setTimeout(() => setUser(savedUser), 0);
-    if (savedUser?.role === "Student") {
-      router.replace("/board");
-      return;
+
+    async function verifySessionAndLoadNotices() {
+      try {
+        const authenticatedUser = await getCurrentUser();
+        if (!active) return;
+        if (authenticatedUser.role === "Student") {
+          redirecting = true;
+          router.replace("/board");
+          return;
+        }
+        setUser(authenticatedUser);
+        setAuthChecking(false);
+
+        const response = await api.get("/notices/");
+        if (active) {
+          setNotices(response.data.results || response.data);
+        }
+      } catch (err) {
+        if (active) {
+          if (!getAccessToken()) {
+            redirecting = true;
+            router.replace("/login");
+            return;
+          }
+          setError(
+            err.response?.data?.detail ||
+              "Unable to verify your session or load notices.",
+          );
+        }
+      } finally {
+        if (active && !redirecting) {
+          setAuthChecking(false);
+          setLoading(false);
+        }
+      }
     }
-    api
-      .get("/notices/")
-      .then((response) => setNotices(response.data.results || response.data))
-      .catch((err) =>
-        setError(err.response?.data?.detail || "Unable to load notices."),
-      )
-      .finally(() => setLoading(false));
+
+    verifySessionAndLoadNotices();
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   async function loadNotices() {
@@ -119,6 +152,33 @@ export default function DashboardPage() {
       ["Draft", "DRAFT", "Pending Approval"].includes(notice.status),
     ).length,
   };
+
+  if (authChecking) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-600">
+        Verifying your session...
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-50 px-4">
+        <section className="max-w-md rounded-xl border border-amber-200 bg-white p-6 text-center">
+          <p role="alert" className="text-sm text-slate-700">
+            {error || "Your session could not be verified."}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white"
+          >
+            Try again
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <>

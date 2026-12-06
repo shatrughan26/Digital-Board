@@ -108,6 +108,15 @@ export function saveUser(user) {
   window.dispatchEvent(new Event(savedUserChangeEvent));
 }
 
+function redirectToLogin() {
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname !== "/login"
+  ) {
+    window.location.assign("/login");
+  }
+}
+
 api.interceptors.request.use((config) => {
   const token = getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -127,32 +136,41 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    const requestUrl = originalRequest?.url || "";
+    if (
+      requestUrl.includes("/accounts/login/") ||
+      requestUrl.includes("/accounts/supabase-login/") ||
+      requestUrl.includes("/accounts/token/refresh/")
+    ) {
+      return Promise.reject(error);
+    }
+
     const refresh = getRefreshToken();
     if (!refresh) {
       clearTokens();
-      if (typeof window !== "undefined") {
-        window.location.assign("/login");
-      }
+      redirectToLogin();
       return Promise.reject(error);
     }
 
     originalRequest._retry = true;
     try {
-      refreshing ||= axios.post(
-        `${API_BASE_URL.replace(/\/$/, "")}/api/accounts/token/refresh/`,
-        { refresh },
-      );
+      if (!refreshing) {
+        refreshing = axios
+          .post(
+            `${API_BASE_URL.replace(/\/$/, "")}/api/accounts/token/refresh/`,
+            { refresh },
+          )
+          .finally(() => {
+            refreshing = null;
+          });
+      }
       const response = await refreshing;
-      refreshing = null;
       saveTokens(response.data.access, response.data.refresh);
       originalRequest.headers.Authorization = `Bearer ${response.data.access}`;
       return api(originalRequest);
     } catch (refreshError) {
-      refreshing = null;
       clearTokens();
-      if (typeof window !== "undefined") {
-        window.location.assign("/login");
-      }
+      redirectToLogin();
       return Promise.reject(refreshError);
     }
   },
@@ -182,17 +200,12 @@ export async function login(identifier, password) {
   const response = await api.post("/accounts/supabase-login/", {
     access_token: authData.session.access_token,
   });
-  saveTokens(response.data.access, response.data.refresh);
-
-  let user = null;
-  try {
-    const profile = await api.get("/accounts/profile/");
-    user = profile.data;
-  } catch {
-    user = null;
+  if (!response.data?.access || !response.data?.refresh || !response.data?.user) {
+    throw new Error("The backend returned an incomplete authentication response.");
   }
-  if (user) saveUser(user);
-  return { ...response.data, user };
+  saveTokens(response.data.access, response.data.refresh);
+  saveUser(response.data.user);
+  return response.data;
 }
 
 export async function logout() {

@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Megaphone } from "lucide-react";
 import { useEffect } from "react";
-import { getSavedUser, getSupabaseSession, login } from "@/lib/api";
+import {
+  getAccessToken,
+  getCurrentUser,
+  login,
+} from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,14 +17,30 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
     let active = true;
-    getSupabaseSession().then((session) => {
-      if (!active || !session) return;
-      const savedUser = getSavedUser();
-      router.replace(savedUser?.role === "Student" ? "/board" : "/dashboard");
-    });
+    async function verifyExistingLogin() {
+      await Promise.resolve();
+      if (!getAccessToken()) {
+        setCheckingSession(false);
+        return;
+      }
+      try {
+        const user = await getCurrentUser();
+        if (active) {
+          router.replace(user.role === "Student" ? "/board" : "/dashboard");
+        }
+      } catch {
+        if (active) {
+          setError("Could not verify the saved session. Please sign in again.");
+        }
+      } finally {
+        if (active) setCheckingSession(false);
+      }
+    }
+    verifyExistingLogin();
     return () => {
       active = false;
     };
@@ -130,10 +150,14 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || checkingSession}
             className="mt-7 h-12 w-full rounded-xl bg-blue-700 text-sm font-extrabold text-white shadow-lg shadow-blue-200 disabled:opacity-60"
           >
-            {submitting ? "Signing in..." : "Sign in"}
+            {checkingSession
+              ? "Checking session..."
+              : submitting
+                ? "Signing in..."
+                : "Sign in"}
           </button>
         </form>
       </section>

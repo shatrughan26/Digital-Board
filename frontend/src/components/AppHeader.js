@@ -36,7 +36,7 @@ export default function AppHeader() {
     { href: "/board", label: "Notice board", icon: Megaphone },
     { href: "/display", label: "Display", icon: Monitor },
   ];
-  if (user?.role && ["Administrator", "Admin", "Faculty"].includes(user.role)) {
+  if (user?.role && ["Super Admin", "Administrator", "Admin", "Faculty"].includes(user.role)) {
     links.push({ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard });
   }
 

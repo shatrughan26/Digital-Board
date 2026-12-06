@@ -48,23 +48,20 @@ export default function DisplayPage() {
   }
 
   useEffect(() => {
-    loadContent();
+    const initialLoad = window.setTimeout(loadContent, 0);
 
     const contentTimer = window.setInterval(() => {
       loadContent();
     }, 30000);
 
     return () => {
+      window.clearTimeout(initialLoad);
       window.clearInterval(contentTimer);
     };
   }, []);
 
   useEffect(() => {
-    if (notices.length <= 1) {
-      setIndex(0);
-      return;
-    }
-
+    if (notices.length <= 1) return;
     const rotationTimer = window.setInterval(() => {
       setIndex((current) => (current + 1) % notices.length);
     }, 10000);
@@ -87,7 +84,7 @@ export default function DisplayPage() {
     };
   }, [notices.length]);
 
-  const active = notices[index];
+  const active = notices.length ? notices[index % notices.length] : null;
 
   const imagePath = active
     ? active.thumbnail || active.image || active.cover_image

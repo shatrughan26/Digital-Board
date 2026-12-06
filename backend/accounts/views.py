@@ -25,6 +25,11 @@ class SupabaseLoginView(APIView):
                 {"detail": "A Supabase access token is required."},
                 status=400,
             )
+        if supabase is None:
+            return Response(
+                {"detail": "Supabase authentication is not configured on the server."},
+                status=503,
+            )
 
         try:
             auth_user = supabase.auth.get_user(access_token).user
@@ -96,6 +101,8 @@ class RegisterView(APIView):
 
 
 class ProfileView(APIView):
+    permission_classes = (permissions.IsAuthenticated,)
+
     def get(self, request):
         return Response(UserSerializer(request.user).data)
 
